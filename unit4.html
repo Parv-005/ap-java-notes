@@ -5,98 +5,8 @@
 </head><body><div class="layout"><nav class="toc"><a class="home" href="index.html">☕ AP Java Notes</a>
 <div class="units"><a href="index.html">Home</a><a href="unit0.html">Java Basics</a><a href="unit1.html">Unit 1</a><a href="unit2.html">Unit 2</a><a href="unit3.html">Unit 3</a><a href="unit4.html">Unit 4</a><a href="unit5.html">Unit 5</a><a href="practicals.html">Practicals</a><a href="pyq.html">PYQ Bank</a><a href="quiz.html">Quiz</a><a href="revision.html">Quick Revision</a></div><hr style="border:0;border-top:1px solid var(--border)"><div class="auto"></div></nav>
 <main><h1>Unit 4: Event-Driven Programming and Multithreading</h1>
-<p class="sub">JavaFX events · multithreading · Amdahl's law · speedup · efficiency · Thread vs Runnable · client-server · ExecutorService · ForkJoinPool · task granularity</p>
+<p class="sub">Multithreading · Amdahl's law · speedup · efficiency · Thread vs Runnable · client-server · ExecutorService · ForkJoinPool</p>
 
-<h2 id="edp">Event-Driven Programming with JavaFX <span class="tag p">PYQ ES25-4a</span><span class="tag p">PYQ ES24-2a</span></h2>
-<p>In <b>event-driven programming</b>, the program's flow is decided by <b>events</b>: user actions (clicks, key presses, mouse moves), sensor outputs, messages, or timers. The program registers <b>event handlers</b> (callbacks) and then waits in an <b>event loop</b>. When an event happens, the matching handler runs.</p>
-<table><tr><th>Procedure-oriented</th><th>Event-driven</th></tr>
-<tr><td>Program controls the flow: step 1, 2, 3…</td><td><b>User or environment</b> controls the flow</td></tr>
-<tr><td>Sequential, runs top to bottom and ends</td><td>Waits in an event loop and reacts to events in any order</td></tr>
-<tr><td>Input is requested at fixed points (<code>scanner.nextInt()</code>)</td><td>Input arrives any time, asynchronously</td></tr>
-<tr><td>Typical for batch / CLI programs</td><td>Typical for GUIs, games, servers, IoT</td></tr>
-<tr><td>Main components: functions</td><td>Main components: event sources, events, listeners/handlers, dispatcher</td></tr></table>
-
-<h3 id="fxbasics">JavaFX application structure</h3>
-<figure class="fig"><svg class="dg" viewBox="0 0 760 250" role="img" aria-label="JavaFX structure: Stage contains Scene contains scene graph of nodes" xmlns="http://www.w3.org/2000/svg"><defs><marker id="scenegraph-arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mkf" d="M0,0 L10,5 L0,10 Z"/></marker><marker id="scenegraph-open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mko" d="M0,0 L10,5 L0,10"/></marker><marker id="scenegraph-tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="12" refY="6" orient="auto"><path class="mk" d="M0,0 L12,6 L0,12 Z"/></marker><marker id="scenegraph-dia" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mk" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker><marker id="scenegraph-diaf" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mkf" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker></defs><rect class="b2" x="20" y="24" width="130" height="40" rx="6"/><text class="bd" text-anchor="middle"><tspan x="85.0" y="40.5">Stage</tspan><tspan x="85.0" y="55.5">(window)</tspan></text><path class="l" d="M150,44 L230,44" marker-end="url(#scenegraph-arr)"/><text class="sm" text-anchor="middle"><tspan x="190" y="38.0">contains</tspan></text><rect class="b2" x="230" y="24" width="130" height="40" rx="6"/><text class="bd" text-anchor="middle"><tspan x="295.0" y="48.0">Scene</tspan></text><path class="l" d="M360,44 L440,44" marker-end="url(#scenegraph-arr)"/><text class="sm" text-anchor="middle"><tspan x="400" y="38.0">contains</tspan></text><rect class="b1" x="440" y="24" width="300" height="40" rx="6"/><text class="bd" text-anchor="middle"><tspan x="590.0" y="48.0">Root  (e.g. VBox / BorderPane)</tspan></text><text class="ac" text-anchor="end"><tspan x="578" y="92.0">Scene graph = tree of Nodes</tspan></text><rect class="b3" x="405" y="140" width="90" height="36" rx="6"/><text class="" text-anchor="middle"><tspan x="450.0" y="162.0">Label</tspan></text><path class="l" d="M450,140 L450,112 L590,112 L590,64" marker-end="url(#scenegraph-tri)"/><rect class="b3" x="515" y="140" width="90" height="36" rx="6"/><text class="" text-anchor="middle"><tspan x="560.0" y="162.0">TextField</tspan></text><path class="l" d="M560,140 L560,112 L590,112 L590,64" marker-end="url(#scenegraph-tri)"/><rect class="b3" x="625" y="140" width="90" height="36" rx="6"/><text class="" text-anchor="middle"><tspan x="670.0" y="162.0">Button</tspan></text><path class="l" d="M670,140 L670,112 L590,112 L590,64" marker-end="url(#scenegraph-tri)"/><text class="sm" text-anchor="middle"><tspan x="380" y="226.0">every child is a Node; layout panes can nest other panes (Composite pattern)</tspan></text></svg></figure><ul><li>Extend <code>javafx.application.Application</code> and override <code>start(Stage)</code>. <code>launch(args)</code> starts the <b>JavaFX Application Thread</b>, which runs the event loop.</li>
-<li>Life cycle: <code>init()</code> → <code>start(Stage)</code> → (event loop) → <code>stop()</code>.</li>
-<li><b>Event delegation model:</b> an <i>event source</i> (a Button) creates an <i>event object</i> (<code>ActionEvent</code>) and sends it to registered <i>handlers</i> (<code>EventHandler&lt;T&gt;</code>, a functional interface with <code>handle(T event)</code>).</li>
-<li>Common events: <code>ActionEvent</code> (button, menu, Enter in a TextField), <code>MouseEvent</code>, <code>KeyEvent</code>, <code>WindowEvent</code>, <code>ScrollEvent</code>, <code>DragEvent</code>.</li></ul>
-
-<h3 id="phases">Phases of event handling in JavaFX <span class="tag p">PYQ ES24-2a</span></h3>
-<p>When an event happens, it goes through 4 phases:</p>
-<ol>
-<li><b>Target selection:</b> the system decides which node is the target (the node under the mouse, or the focused node for key events).</li>
-<li><b>Route construction:</b> the <i>event dispatch chain</i> is built: the path from the Stage down to the target (Stage → Scene → root → … → target).</li>
-<li><b>Event capturing phase:</b> the event travels <b>down</b> the chain from the Stage to the target. <b>Event filters</b> (<code>addEventFilter</code>) run in this phase. A parent can intercept the event early, and <code>event.consume()</code> stops it.</li>
-<li><b>Event bubbling phase:</b> the event travels back <b>up</b> from the target to the Stage. <b>Event handlers</b> (<code>addEventHandler</code>, <code>setOnXxx</code>) run in this phase.</li>
-</ol>
-<figure class="fig"><svg class="dg" viewBox="0 0 760 340" role="img" aria-label="JavaFX event dispatch chain: capturing then bubbling" xmlns="http://www.w3.org/2000/svg"><defs><marker id="fxphases-arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mkf" d="M0,0 L10,5 L0,10 Z"/></marker><marker id="fxphases-open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mko" d="M0,0 L10,5 L0,10"/></marker><marker id="fxphases-tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="12" refY="6" orient="auto"><path class="mk" d="M0,0 L12,6 L0,12 Z"/></marker><marker id="fxphases-dia" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mk" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker><marker id="fxphases-diaf" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mkf" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker></defs><rect class="b" x="280" y="20" width="200" height="38" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="43.0">Stage</tspan></text><path class="l" d="M380,58 L380,88"/><rect class="b" x="280" y="88" width="200" height="38" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="111.0">Scene</tspan></text><path class="l" d="M380,126 L380,156"/><rect class="b" x="280" y="156" width="200" height="38" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="179.0">VBox (root)</tspan></text><path class="l" d="M380,194 L380,224"/><rect class="b1" x="280" y="224" width="200" height="38" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="247.0">Button  (TARGET)</tspan></text><path class="l" d="M240,30 L240,262" marker-end="url(#fxphases-arr)"/><text class="sm" text-anchor="end"><tspan x="228" y="127.5">② CAPTURING</tspan><tspan x="228" y="142.5">event travels DOWN</tspan><tspan x="228" y="157.5">event FILTERS run</tspan><tspan x="228" y="172.5">(addEventFilter)</tspan></text><path class="l" d="M520,262 L520,30" marker-end="url(#fxphases-arr)"/><text class="sm" text-anchor="start"><tspan x="532" y="127.5">③ BUBBLING</tspan><tspan x="532" y="142.5">event travels UP</tspan><tspan x="532" y="157.5">event HANDLERS run</tspan><tspan x="532" y="172.5">(setOnAction, addEventHandler)</tspan></text><text class="sm" text-anchor="middle"><tspan x="380" y="330.0">① target selection  →  route construction  →  ② capturing  →  ③ bubbling   (consume() stops it)</tspan></text></svg></figure><p><b>Simple event-handling model (older AWT/Swing-style answer):</b> ① an event source generates an event ② the event object is created ③ it is passed to registered listeners ④ the listener method handles it.</p>
-
-<h3 id="keyboard">Example: event handling for keyboard and mouse (ES25-4a)</h3>
-<pre><code class="language-java">import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
-import javafx.stage.Stage;
-
-public class KeyEventDemo extends Application {
-    @Override
-    public void start(Stage stage) {
-        Label info = new Label(&quot;Press arrow keys to move the circle, type in the box&quot;);
-        TextField input = new TextField();
-        Label echo = new Label();
-        Button btn = new Button(&quot;Reset&quot;);
-        Circle ball = new Circle(20);
-
-        // 1. Button: ActionEvent via lambda (EventHandler&lt;ActionEvent&gt;)
-        btn.setOnAction(e -&gt; { ball.setTranslateX(0); ball.setTranslateY(0); echo.setText(&quot;Reset!&quot;); });
-
-        // 2. KeyEvent on a TextField - KEY_TYPED gives the character
-        input.setOnKeyTyped(e -&gt; echo.setText(&quot;Typed: &quot; + input.getText() + e.getCharacter()));
-
-        VBox root = new VBox(10, info, input, echo, btn, ball);
-        Scene scene = new Scene(root, 400, 300);
-
-        // 3. KeyEvent on the Scene - KEY_PRESSED gives a KeyCode (handler = bubbling phase)
-        scene.setOnKeyPressed(e -&gt; {
-            switch (e.getCode()) {
-                case UP    -&gt; ball.setTranslateY(ball.getTranslateY() - 10);
-                case DOWN  -&gt; ball.setTranslateY(ball.getTranslateY() + 10);
-                case LEFT  -&gt; ball.setTranslateX(ball.getTranslateX() - 10);
-                case RIGHT -&gt; ball.setTranslateX(ball.getTranslateX() + 10);
-                default -&gt; {}
-            }
-            if (e.isControlDown() &amp;&amp; e.getCode() == KeyCode.Q) stage.close();   // Ctrl+Q
-        });
-
-        // 4. Event FILTER on root (capturing phase) - block digits before they reach the TextField
-        root.addEventFilter(KeyEvent.KEY_TYPED, e -&gt; {
-            if (e.getCharacter().matches(&quot;[0-9]&quot;)) e.consume();
-        });
-
-        // 5. Mouse event
-        ball.setOnMouseClicked(e -&gt; echo.setText(&quot;Ball clicked at &quot; + e.getX() + &quot;,&quot; + e.getY()));
-
-        stage.setTitle(&quot;Keyboard Events&quot;);
-        stage.setScene(scene);
-        stage.show();
-    }
-    public static void main(String[] args) { launch(args); }
-}</code></pre><p><b>Procedure for keyboard event handling:</b> ① pick the source (a focused node or the scene) ② choose the event type: <code>KEY_PRESSED</code> (any key down, gives <code>getCode()</code>), <code>KEY_RELEASED</code>, or <code>KEY_TYPED</code> (a character was produced, gives <code>getCharacter()</code>) ③ register a handler with <code>setOnKeyPressed</code> or <code>addEventHandler</code> ④ inside <code>handle()</code>, check the key and modifiers (<code>isShiftDown</code>, <code>isControlDown</code>) and update the UI ⑤ optionally <code>consume()</code> the event.</p>
-<div class="box warn"><b>Threading rule</b>The UI may only be changed on the <b>JavaFX Application Thread</b>. Run long work on a background thread or <code>Task</code>, and send UI updates back with <code>Platform.runLater(() -&gt; label.setText(...))</code>. Otherwise the UI freezes.</div>
-
-<h3 id="fxprops">JavaFX properties and bindings</h3>
-<p>A JavaFX <b>property</b> is an <i>observable</i> value (<code>SimpleDoubleProperty</code>, <code>StringProperty</code>). <b>Binding</b> links one property to another so the UI updates automatically when the value changes, which suits responsive layouts.</p>
-<pre><code class="language-java">DoubleProperty width = new SimpleDoubleProperty(100);
-Rectangle rect = new Rectangle(0, 0, 50, 20);
-rect.widthProperty().bind(width);          // rect always follows &#x27;width&#x27;
-width.set(250);                            // rect.getWidth() is now 250 (no manual update)
-
-TextField name = new TextField(); Label hello = new Label();
-hello.textProperty().bind(Bindings.concat(&quot;Hello, &quot;, name.textProperty()));   // updates as you type
-name.textProperty().addListener((obs, oldV, newV) -&gt; System.out.println(oldV + &quot; → &quot; + newV)); // ChangeListener</code></pre><p><b>Handler best practices:</b> keep handlers short, put business logic in separate classes (not in the handler), use lambdas, and use filters/bubbling deliberately.</p>
 <h2 id="mt">Introduction to Multithreading <span class="tag p">PYQ EJ26-4a</span></h2>
 <p>A <b>process</b> is a running program with its own memory space. A <b>thread</b> is the smallest unit of execution <i>inside</i> a process. A process can have many threads, which <b>share the heap</b> (objects, static data) while each has its <b>own stack</b> and program counter. <b>Multithreading</b> means running several threads concurrently in one program.</p>
 <table><tr><th>Process</th><th>Thread</th></tr>
@@ -410,42 +320,6 @@ public class ForkJoinDemo {
 <tr><td>Good for I/O and request handling</td><td>Good for CPU-bound divide-and-conquer</td></tr>
 <tr><td>Runnable / Callable</td><td>RecursiveTask / RecursiveAction</td></tr></table>
 
-<h2 id="granularity">Parallel Performance and Task Granularity <span class="tag p">PYQ ES24-4b</span><span class="tag p">PYQ EJ26-4c</span></h2>
-<p><b>Task granularity</b> is the <b>amount of computation per task</b> compared with the overhead of creating, scheduling, communicating and synchronising tasks. It is often expressed as the computation-to-communication ratio.</p>
-<table>
-<tr><th></th><th>Fine-grained</th><th>Coarse-grained</th></tr>
-<tr><td>Task size</td><td>Many tiny tasks</td><td>Few large tasks</td></tr>
-<tr><td>Overhead</td><td><b>High</b>: creation, scheduling, synchronisation dominate</td><td><b>Low</b></td></tr>
-<tr><td>Load balancing</td><td><b>Good</b>: work spreads evenly, and idle cores steal small tasks</td><td><b>Poor</b>: if one big task is slow, the other cores sit idle</td></tr>
-<tr><td>Parallelism available</td><td>High</td><td>Limited (#tasks may be less than #cores)</td></tr>
-<tr><td>Processor utilisation</td><td>Cores busy, but partly with overhead</td><td>Cores may idle at the end (load imbalance)</td></tr>
-<tr><td>Example</td><td>One task per array element</td><td>Splitting the array into 2 halves on an 8-core machine</td></tr>
-</table>
-<p><b>Impact on performance:</b> total time ≈ computation / p + overhead(#tasks) + imbalance. Plotting execution time against task size gives a <b>U-shaped curve</b>. Very small tasks are slow because of overhead. Very large tasks are slow because of idle cores. The best point is in between: usually <b>a few times more tasks than cores</b> (say 4–10 tasks per core), each big enough (about ≥10–100 µs of work) to make the overhead negligible.</p>
-<figure class="fig"><svg class="dg" viewBox="0 0 760 300" role="img" aria-label="Execution time against task size is U-shaped" xmlns="http://www.w3.org/2000/svg"><defs><marker id="granularity-arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mkf" d="M0,0 L10,5 L0,10 Z"/></marker><marker id="granularity-open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mko" d="M0,0 L10,5 L0,10"/></marker><marker id="granularity-tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="12" refY="6" orient="auto"><path class="mk" d="M0,0 L12,6 L0,12 Z"/></marker><marker id="granularity-dia" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mk" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker><marker id="granularity-diaf" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mkf" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker></defs><path class="l" d="M70,240 L720,240" marker-end="url(#granularity-arr)"/><path class="l" d="M70,240 L70,20" marker-end="url(#granularity-arr)"/><text class="sm" text-anchor="middle"><tspan x="400" y="279.0">task size  (fine-grained  →  coarse-grained)</tspan></text><text class="sm" text-anchor="middle"><tspan x="24" y="134.0">time</tspan></text><path class="lc" d="M70.0,50.54107342812728 L76.19999999999996,57.249370247804166 L82.4,63.73791214327446 L88.59999999999997,70.01251341703787 L94.80000000000003,76.07879666203745 L100.99999999999997,81.94219779999536 L107.20000000000003,87.60797095247604 L113.39999999999998,93.08119314903925 L119.60000000000005,98.36676887670426 L125.8,103.46943447479973 L132.00000000000006,108.39376237913967 L138.2,113.14416521932635 L144.39999999999995,117.72489977285362 L150.60000000000002,122.14007077955299 L156.79999999999995,126.39363461979978 L163.00000000000003,130.48940285977775 L169.2,134.43104566697582 L175.40000000000003,138.22209509898067 L181.6,141.86594826850933 L187.80000000000007,145.36587038752083 L194.0,148.72499769313166 L200.19999999999996,151.94634025795992 L206.4,155.03278468741388 L212.59999999999997,157.98709670634366 L218.80000000000004,160.8119236373734 L224.99999999999997,163.5097967731341 L231.19999999999996,166.0831336445241 L237.39999999999998,168.53424018702867 L243.6,170.8653128070403 L249.79999999999998,173.0784403500316 L255.99999999999997,175.1756059723437 L262.2,177.15868891826872 L268.4,179.02946620401693 L274.6,180.78961421007943 L280.79999999999995,182.4407101834119 L287.0,183.98423365078636 L293.2,185.4215677445766 L299.4,186.75400044216636 L305.6,187.98272572008983 L311.8,189.10884462393943 L318.0,190.13336625499906 L324.20000000000005,191.05720867448753 L330.4,191.88119972622172 L336.59999999999997,192.60607777843745 L342.79999999999995,193.23249238543193 L349.0,193.76100486962147 L355.2,194.1920888245357 L361.4,194.52613053919865 L367.59999999999997,194.76342934427788 L373.8,194.90419788031076 L380.0,194.94856228824918 L386.19999999999993,194.8965623224928 L392.3999999999999,194.7481513865126 L398.59999999999997,194.5031964910962 L404.79999999999995,194.16147813517796 L410.99999999999994,193.72269010914664 L417.2,193.1864392204549 L423.4,192.55224494128413 L429.59999999999997,191.8195389779496 L435.79999999999995,190.98766476165926 L441.99999999999994,190.05587686017068 L448.19999999999993,189.0233403098183 L454.3999999999999,187.88912986731296 L460.5999999999999,186.65222918064245 L466.79999999999995,185.3115298783313 L472.99999999999994,183.86583057624262 L479.19999999999993,182.31383580103252 L485.4,180.65415482929254 L491.59999999999997,178.8853004413393 L497.79999999999995,177.00568758853552 L504.0,175.01363197294725 L510.2,172.90734853806538 L516.4,170.6849498692383 L522.5999999999999,168.34444450238306 L528.8,165.88373513945882 L535.0,163.3006167691039 L541.2,160.59277469075232 L547.3999999999999,157.75778244045904 L553.6,154.79309961657543 L559.8,151.696069603327 L566.0,148.46391719025218 L572.2,145.0937460853708 L578.4000000000001,141.5825363198523 L584.6,137.92714154185896 L590.8,134.12428619713882 L597.0,130.1705625938414 L603.1999999999999,126.0624278489278 L609.4,121.79620071343597 L615.5999999999999,117.36805827375952 L621.8,112.77403252598137 L628.0,108.01000682019486 L634.2,103.07171217162379 L640.4,97.95472343523848 L646.5999999999999,92.65445534043704 L652.8,87.16615838224138 L658.9999999999999,81.48491456532416 L665.1999999999999,75.60563299705345 L671.3999999999999,69.52304532560711 L677.6,63.23170101906675 L683.8,56.72596248126422 L690.0,50.0"/><path class="l ld" d="M380.0,194.94856228824918 L380.0,240"/><text class="ac" text-anchor="start"><tspan x="388.0" y="232.9">optimal granularity</tspan></text><text class="sm" text-anchor="middle"><tspan x="215" y="46.5">too fine:</tspan><tspan x="215" y="61.5">overhead dominates</tspan></text><text class="sm" text-anchor="middle"><tspan x="580" y="46.5">too coarse:</tspan><tspan x="580" y="61.5">idle cores / load imbalance</tspan></text></svg></figure><p><b>Controlling granularity in Java:</b> the <code>THRESHOLD</code> in a ForkJoin task, the number of chunks submitted to an ExecutorService, or the batch size in a parallel loop. <b>Experiment:</b> run the <code>SumTask</code> above with THRESHOLD = 10, 1,000, 100,000, 10,000,000 and time each. Typical result: 10 is slow (millions of tiny tasks), 1,000–100,000 is fastest, and a threshold near the array size creates only a handful of tasks, so most cores sit idle.</p>
-<p><b>Techniques to control granularity:</b> ① <b>thresholding</b> (stop splitting below a size) ② <b>dynamic splitting</b> (split only when workers are idle) ③ <b>thread-pool sizing</b> (match worker count to cores) ④ <b>work stealing</b> (idle workers take tasks from busy ones, as in ForkJoinPool).</p>
-<pre><code class="language-java">public class GranularityExperiment {
-    public static void main(String[] args) {
-        int[] data = new int[20_000_000]; java.util.Arrays.fill(data, 1);
-        for (int th : new int[]{100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000}) {
-            long best = Long.MAX_VALUE;
-            for (int rep = 0; rep &lt; 5; rep++) {         // repeat to warm up the JIT
-                long t = System.nanoTime();
-                new java.util.concurrent.ForkJoinPool().invoke(new Sum(data, 0, data.length, th));
-                best = Math.min(best, System.nanoTime() - t);
-            }
-            System.out.printf(&quot;threshold=%,10d  time=%6.1f ms%n&quot;, th, best / 1e6);
-        }
-    }
-    static class Sum extends java.util.concurrent.RecursiveTask&lt;Long&gt; {
-        int[] a; int lo, hi, th;
-        Sum(int[] a, int lo, int hi, int th) { this.a = a; this.lo = lo; this.hi = hi; this.th = th; }
-        protected Long compute() {
-            if (hi - lo &lt;= th) { long s = 0; for (int i = lo; i &lt; hi; i++) s += a[i]; return s; }
-            int m = (lo + hi) &gt;&gt;&gt; 1; Sum l = new Sum(a, lo, m, th); l.fork();
-            return new Sum(a, m, hi, th).compute() + l.join();
-        }
-    }
-}</code></pre></main></div>
+</main></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>if(window.hljs)hljs.highlightAll();</script><script src="app.js"></script></body></html>

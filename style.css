@@ -59,3 +59,4 @@ figure.fig{margin:0}
 .qopt{display:block;width:100%;text-align:left;font:inherit;padding:10px 14px;margin:8px 0;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);cursor:pointer}
 .qopt:hover:not(:disabled){border-color:var(--accent2)}
 .qopt.ok{background:var(--tip);border-color:var(--tipb)}.qopt.bad{background:var(--pyq);border-color:var(--pyqb)}
+tr.oos td{opacity:.5;font-style:italic}

@@ -37,23 +37,15 @@
 <li><code>clone()</code>: needs Cloneable, shallow by default, doesn't call a constructor.</li>
 <li>Checked = compiler forces handling (IOException). Unchecked = RuntimeException (NPE, AIOOBE).</li>
 <li><code>finally</code> always runs except on System.exit or a JVM crash. Catch specific types before general ones.</li>
-<li><code>assert</code> is off by default. Enable with <code>java -ea</code>. Don't use it for public argument checks.</li>
 <li>Serialization: <code>Serializable</code>, <code>writeObject</code>/<code>readObject</code>. <code>transient</code> and <code>static</code> fields are skipped. Keep a <code>serialVersionUID</code>.</li>
 <li>Byte streams: InputStream/OutputStream (binary). Character streams: Reader/Writer (text, Unicode).</li>
-<li>JUnit 5 = Platform + Jupiter + Vintage. Key annotations: @Test, @BeforeEach, @AfterEach, @BeforeAll, @AfterAll, @Disabled.</li>
 <li>UML structural (class, object, component, deployment, package) vs behavioural (use case, sequence, activity, state).</li>
-<li>JavaFX: Stage → Scene → Nodes. Event phases: target selection → route construction → <b>capturing</b> (filters) → <b>bubbling</b> (handlers).</li>
 <li>Thread states: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED.</li>
 <li><code>start()</code> creates a new thread. <code>run()</code> is a normal method call.</li>
 <li>Prefer Runnable over extending Thread, and prefer ExecutorService over both.</li>
 <li>Pool steps: create → submit → get results → shutdown. Risks: deadlock, leakage, thrashing, unbounded queue.</li>
-<li>Granularity: fine = more overhead but better balance. Coarse = less overhead but load imbalance. Aim for a few tasks per core.</li>
 <li>Race condition = shared mutable data + concurrent access + at least one write. <code>count++</code> isn't atomic.</li>
-<li>Every object has a monitor. <code>synchronized</code> acquires it. It is reentrant and released automatically.</li>
-<li><code>wait()</code> releases the lock (Object method, call it inside a <code>while</code>). <code>sleep()</code> keeps the lock.</li>
-<li>Deadlock (Coffman): mutual exclusion, hold and wait, no preemption, circular wait. Fix with lock ordering.</li>
-<li><code>volatile</code> gives visibility and ordering, but not atomicity. Happens-before: unlock → lock, volatile write → read, start, join.</li>
-<li>Creational: Singleton, Factory, Prototype · Structural: Adapter, Decorator, Facade, Composite, Proxy, Flyweight · Behavioural: Iterator, Strategy, Template, Observer, State, Chain of Responsibility.</li>
+<li>Patterns in the syllabus: Creational: Singleton, Factory · Structural: Adapter, Façade · Behavioural: Observer, State.</li>
 </ul>
 
 <h2>Answer-writing template for 5-mark questions</h2>

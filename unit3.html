@@ -5,7 +5,7 @@
 </head><body><div class="layout"><nav class="toc"><a class="home" href="index.html">☕ AP Java Notes</a>
 <div class="units"><a href="index.html">Home</a><a href="unit0.html">Java Basics</a><a href="unit1.html">Unit 1</a><a href="unit2.html">Unit 2</a><a href="unit3.html">Unit 3</a><a href="unit4.html">Unit 4</a><a href="unit5.html">Unit 5</a><a href="practicals.html">Practicals</a><a href="pyq.html">PYQ Bank</a><a href="quiz.html">Quiz</a><a href="revision.html">Quick Revision</a></div><hr style="border:0;border-top:1px solid var(--border)"><div class="auto"></div></nav>
 <main><h1>Unit 3: Cloning, Generics, Exceptions, Collections, I/O, Testing and UML</h1>
-<p class="sub">Object cloning · generics · defensive and secure programming · exceptions · assertions · collections · I/O streams · serialization · JUnit · UML · (Lab: LinkedList, Stack, try-catch-finally, files, JDBC)</p>
+<p class="sub">Object cloning · generics · defensive and secure programming · exception handling · I/O streams · serialization · UML · (Labs: LinkedList, Stack, try-catch-finally, JDBC, file I/O)</p>
 
 <h2 id="clone">Object Cloning <span class="tag p">PYQ ES25-3b</span><span class="tag p">PYQ MJ26-5a</span></h2>
 <p><b>Cloning</b> creates an exact copy of an existing object. Java gives you <code>Object.clone()</code>, a <code>protected native</code> method that allocates a new object of the same class and copies every field <b>without calling a constructor</b>.</p>
@@ -64,7 +64,7 @@ true</code></pre><table><tr><th>Shallow copy</th><th>Deep copy</th></tr>
 <tr><td>Fast, little memory</td><td>Slower, more memory</td></tr>
 <tr><td>Default <code>super.clone()</code></td><td>Custom <code>clone()</code>, copy constructor, or serialization</td></tr>
 <tr><td>Fine when fields are primitives or immutable</td><td>Needed when fields are mutable</td></tr></table>
-<p><b>Advantages of cloning:</b> fast copying of complex objects without repeating construction logic. Copies keep the exact runtime class. Useful for the Prototype pattern and for defensive copies.<br>
+<p><b>Advantages of cloning:</b> fast copying of complex objects without repeating construction logic. Copies keep the exact runtime class. Useful for defensive copies.<br>
 <b>Limitations:</b> <code>Cloneable</code> has no <code>clone()</code> method, which is a design flaw. The checked <code>CloneNotSupportedException</code> clutters code. It is shallow by default, so deep copy is manual and error-prone. Constructors aren't called, so invariants and counters are skipped. It doesn't work well with <code>final</code> fields, which can't be reassigned after <code>super.clone()</code>. Every class in the hierarchy must cooperate. <i>Effective Java</i> recommends <b>copy constructors or static factory methods</b> instead.</p>
 
 <h2 id="generics">Generic Programming <span class="tag p">PYQ EJ26-3a</span></h2>
@@ -134,7 +134,7 @@ public class GenericsDemo {
 <h4>Techniques</h4>
 <ol>
 <li><b>Validate all inputs</b> (parameters, user input, files, network). Check null, range, format and length, and fail fast with clear exceptions: <code>Objects.requireNonNull</code>, <code>IllegalArgumentException</code>.</li>
-<li><b>Preconditions and postconditions</b>. Use <b>assertions</b> for internal invariants and exceptions for public API checks.</li>
+<li><b>Preconditions and postconditions</b>: check them at the start and end of methods and throw exceptions when they are violated.</li>
 <li><b>Encapsulation:</b> private fields, the least visibility needed, <code>final</code> where possible.</li>
 <li><b>Immutability and defensive copying</b> of mutable inputs and outputs (see <a href="unit2.html#immutable">immutable classes</a>).</li>
 <li><b>Proper exception handling:</b> don't swallow exceptions, don't leak stack traces or internal details to users, and clean up with try-with-resources.</li>
@@ -147,7 +147,7 @@ public class GenericsDemo {
 <li><b>Testing</b> (unit tests, edge cases), code review, and static analysis.</li>
 </ol>
 <div class="box tip"><b>Secure-design principles (slides)</b>
-<b>Secure by design</b>: build security in from the start, not as an afterthought. <b>Defence in depth</b>: several layers (input validation, authentication, encryption, firewalls) so one failure isn't fatal. <b>Goals:</b> reliability, security, maintainability. Common vulnerabilities: <b>SQL injection</b> (use PreparedStatement), <b>buffer overflow</b> (Java prevents it with bounds checks), <b>cross-site scripting (XSS)</b> (escape output). Other practices: assertions for preconditions, immutable objects, avoid global mutable state, catch specific exceptions and fail safe.</div>
+<b>Secure by design</b>: build security in from the start, not as an afterthought. <b>Defence in depth</b>: several layers (input validation, authentication, encryption, firewalls) so one failure isn't fatal. <b>Goals:</b> reliability, security, maintainability. Common vulnerabilities: <b>SQL injection</b> (use PreparedStatement), <b>buffer overflow</b> (Java prevents it with bounds checks), <b>cross-site scripting (XSS)</b> (escape output). Other practices: immutable objects, avoid global mutable state, catch specific exceptions and fail safe.</div>
 <pre><code class="language-java">public final class BankAccount {
     private final String owner;
     private long balancePaise;                                   // avoid double for money
@@ -162,7 +162,6 @@ public class GenericsDemo {
         if (amt &lt;= 0) throw new IllegalArgumentException(&quot;amount must be &gt; 0&quot;);
         if (amt &gt; balancePaise) throw new IllegalStateException(&quot;insufficient funds&quot;);
         balancePaise -= amt;
-        assert balancePaise &gt;= 0 : &quot;invariant broken&quot;;           // internal sanity check
     }
     // SQL: secure version
     static ResultSet find(Connection c, String user) throws SQLException {
@@ -281,26 +280,7 @@ Read: 42</code></pre><p><b>Program flow:</b> when a statement throws, the rest o
 <tr><td>One at a time</td><td>Can list several, comma-separated</td></tr></table>
 <p><b>final vs finally vs finalize:</b> <code>final</code> is a keyword (constant, no override, no subclass). <code>finally</code> is the block that always runs. <code>finalize()</code> is the deprecated GC hook.</p>
 
-<h2 id="assert">Assertions <span class="tag p">PYQ ES24-3a</span><span class="tag p">PYQ MJ26-5b</span></h2>
-<p>An <b>assertion</b> is a statement of something the programmer believes is <i>always</i> true at that point. If it is false, the JVM throws an <code>AssertionError</code>. Assertions are for <b>catching bugs during development and testing</b>, not for handling expected errors.</p>
-<pre><code class="language-java">assert condition;                    // form 1
-assert condition : &quot;message expr&quot;;   // form 2 - message shown in the AssertionError</code></pre><p><b>Disabled by default.</b> Turn them on with <code>java -ea MyApp</code> (enable assertions) and off with <code>-da</code>. When disabled, they cost nothing.</p>
-<pre><code class="language-java">public class AssertDemo {
-    static int percentage(int obtained, int total) {
-        assert total &gt; 0 : &quot;total must be positive, got &quot; + total;     // precondition (private use)
-        int pct = obtained * 100 / total;
-        assert pct &gt;= 0 &amp;&amp; pct &lt;= 100 : &quot;pct out of range: &quot; + pct;  // postcondition
-        return pct;
-    }
-    public static void main(String[] args) {
-        System.out.println(percentage(45, 50));
-        System.out.println(percentage(60, 50));     // bug in data → assertion fails with -ea
-    }
-}</code></pre><pre><code class="nohighlight">$ java AssertDemo          → 90  then 120  (assertions off: bug goes unnoticed)
-$ java -ea AssertDemo      → 90  then
-Exception in thread &quot;main&quot; java.lang.AssertionError: pct out of range: 120</code></pre><p><b>Rules:</b> don't use assertions to validate public method arguments or user input, because they can be disabled. Use exceptions for that. Never put side effects inside an assert (<code>assert list.remove(x);</code> is wrong). Use them for internal invariants, "impossible" <code>default</code> branches in a switch, and pre/postconditions of private methods.</p>
-
-<h3 id="fileprocess">File processing with exceptions + assertions (MJ26-5b)</h3>
+<h3 id="fileprocess">File processing with exception handling (MJ26-5b: the assertion part is out of syllabus)</h3>
 <pre><code class="language-java">import java.io.*;
 import java.nio.file.*;
 import java.util.*;
@@ -326,7 +306,6 @@ public class UserFileReader {
                 }
             }
         }
-        assert users.stream().allMatch(u -&gt; u.age() &gt;= 0) : &quot;validation bug&quot;;   // internal check
         return users;
     }
 
@@ -339,106 +318,11 @@ public class UserFileReader {
             System.out.println(&quot;I/O failure: &quot; + e.getMessage());
         }
     }
-}</code></pre><p><b>Explanation:</b> <i>exceptions</i> handle conditions you expect and can recover from: a missing file, a malformed line (it is skipped and logged, and the program goes on). Try-with-resources guarantees the file is closed. The <i>assertion</i> checks the program's own logic. If it ever fires, the validation code has a bug.</p>
+}</code></pre><p><b>Explanation:</b> <i>exceptions</i> handle conditions you expect and can recover from: a missing file, or a malformed line (it is skipped and logged, and the program goes on). Try-with-resources guarantees the file is closed.</p>
 
-<h2 id="collections">Collection Framework <span class="tag p">PYQ ES24-3c</span><span class="tag p">PYQ EJ26-3a</span></h2>
-<p>The <b>Java Collections Framework (JCF)</b>, in <code>java.util</code>, is a unified architecture for storing and working with groups of objects. It has three parts:</p>
-<ol><li><b>Interfaces</b>: abstract data types (Collection, List, Set, Queue, Deque, Map).</li>
-<li><b>Implementations</b>: concrete classes (ArrayList, LinkedList, HashSet, TreeSet, HashMap, PriorityQueue...).</li>
-<li><b>Algorithms</b>: static methods in <code>Collections</code> (sort, binarySearch, reverse, shuffle, max, min, frequency, unmodifiableList, synchronizedList).</li></ol>
-<p><b>Why it is important:</b> no need to write your own data structures. The implementations are fast and well tested. Code works through interfaces, so implementations can be swapped. The collections resize themselves (unlike arrays). Generics give type safety. Different APIs can pass collections to each other. Iteration, streams and sorting are already there.</p>
-<figure class="fig"><svg class="dg" viewBox="0 0 760 410" role="img" aria-label="Java collections framework hierarchy" xmlns="http://www.w3.org/2000/svg"><defs><marker id="collections-arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mkf" d="M0,0 L10,5 L0,10 Z"/></marker><marker id="collections-open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mko" d="M0,0 L10,5 L0,10"/></marker><marker id="collections-tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="12" refY="6" orient="auto"><path class="mk" d="M0,0 L12,6 L0,12 Z"/></marker><marker id="collections-dia" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mk" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker><marker id="collections-diaf" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mkf" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker></defs><rect class="b" x="310" y="8" width="140" height="30" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="27.0">Iterable</tspan></text><rect class="b" x="310" y="66" width="140" height="30" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="85.0">Collection</tspan></text><path class="l" d="M380,66 L380,38" marker-end="url(#collections-tri)"/><rect class="b2" x="110" y="136" width="120" height="30" rx="6"/><text class="bd" text-anchor="middle"><tspan x="170.0" y="155.0">List</tspan></text><path class="l" d="M170,136 L170,116 L380,116 L380,96" marker-end="url(#collections-tri)"/><rect class="b2" x="320" y="136" width="120" height="30" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="155.0">Set</tspan></text><path class="l" d="M380,136 L380,116 L380,116 L380,96" marker-end="url(#collections-tri)"/><rect class="b2" x="530" y="136" width="120" height="30" rx="6"/><text class="bd" text-anchor="middle"><tspan x="590.0" y="155.0">Queue</tspan></text><path class="l" d="M590,136 L590,116 L380,116 L380,96" marker-end="url(#collections-tri)"/><rect class="b" x="70" y="196" width="200" height="78" rx="6"/><text class="" text-anchor="middle"><tspan x="170.0" y="224.0">ArrayList</tspan><tspan x="170.0" y="239.0">LinkedList</tspan><tspan x="170.0" y="254.0">Vector → Stack</tspan></text><path class="l" d="M170,166 L170,196"/><rect class="b" x="300" y="196" width="160" height="78" rx="6"/><text class="" text-anchor="middle"><tspan x="380.0" y="224.0">HashSet</tspan><tspan x="380.0" y="239.0">LinkedHashSet</tspan><tspan x="380.0" y="254.0">TreeSet  (SortedSet)</tspan></text><path class="l" d="M380,166 L380,196"/><rect class="b" x="500" y="196" width="200" height="78" rx="6"/><text class="" text-anchor="middle"><tspan x="600.0" y="224.0">PriorityQueue</tspan><tspan x="600.0" y="239.0">ArrayDeque  (Deque)</tspan><tspan x="600.0" y="254.0">LinkedList</tspan></text><path class="l" d="M590,166 L590,196"/><rect class="b1" x="30" y="326" width="110" height="32" rx="6"/><text class="bd" text-anchor="middle"><tspan x="85.0" y="346.0">Map</tspan></text><rect class="b" x="170" y="318" width="560" height="48" rx="6"/><text class="" text-anchor="middle"><tspan x="450.0" y="338.5">HashMap · LinkedHashMap · TreeMap (SortedMap)</tspan><tspan x="450.0" y="353.5">Hashtable · ConcurrentHashMap</tspan></text><path class="l" d="M140,342 L170,342"/><text class="sm" text-anchor="middle"><tspan x="380" y="310.0">Map is NOT a Collection (separate hierarchy: key → value)</tspan></text></svg></figure><table>
-<tr><th>Implementation</th><th>Ordered?</th><th>Duplicates?</th><th>Null?</th><th>Underlying</th><th>get / add / contains</th></tr>
-<tr><td>ArrayList</td><td>Insertion, indexed</td><td>Yes</td><td>Yes</td><td>Resizable array</td><td>O(1) / O(1)* / O(n)</td></tr>
-<tr><td>LinkedList</td><td>Insertion</td><td>Yes</td><td>Yes</td><td>Doubly linked list</td><td>O(n) / O(1) at ends / O(n)</td></tr>
-<tr><td>HashSet</td><td>No order</td><td>No</td><td>One</td><td>HashMap</td><td>- / O(1) / O(1)</td></tr>
-<tr><td>LinkedHashSet</td><td>Insertion</td><td>No</td><td>One</td><td>Hash + linked list</td><td>O(1)</td></tr>
-<tr><td>TreeSet</td><td>Sorted</td><td>No</td><td>No</td><td>Red-black tree</td><td>O(log n)</td></tr>
-<tr><td>HashMap</td><td>No order</td><td>Unique keys</td><td>1 null key</td><td>Hash table of buckets</td><td>O(1)</td></tr>
-<tr><td>LinkedHashMap</td><td>Insertion</td><td>Unique keys</td><td>Yes</td><td>Hash + linked list</td><td>O(1)</td></tr>
-<tr><td>TreeMap</td><td>Sorted by key</td><td>Unique keys</td><td>No null key</td><td>Red-black tree</td><td>O(log n)</td></tr>
-<tr><td>PriorityQueue</td><td>Heap order</td><td>Yes</td><td>No</td><td>Binary heap</td><td>peek O(1), offer/poll O(log n)</td></tr>
-<tr><td>ArrayDeque</td><td>Insertion</td><td>Yes</td><td>No</td><td>Circular array</td><td>O(1) at both ends</td></tr>
-</table>
-<h3 id="alhshm">ArrayList, HashSet, HashMap demo (ES24-3c)</h3>
-<pre><code class="language-java">import java.util.*;
+<h2 id="linkedlist">Lab 8: Simple Linked List implementation <span class="tag l">Lab 8</span></h2>
+<div class="box warn"><b>Lab only: not in the theory syllabus</b> The Collection Framework is no longer in the theory syllabus. This lab builds the data structure by hand, so only the practical remains.</div>
 
-public class CollectionsDemo {
-    public static void main(String[] args) {
-        // ArrayList: ordered, indexed, duplicates allowed
-        List&lt;String&gt; fruits = new ArrayList&lt;&gt;();
-        fruits.add(&quot;Mango&quot;); fruits.add(&quot;Apple&quot;); fruits.add(&quot;Banana&quot;); fruits.add(&quot;Apple&quot;);
-        fruits.add(1, &quot;Kiwi&quot;);                 // insert at index
-        fruits.remove(&quot;Banana&quot;);
-        System.out.println(&quot;ArrayList: &quot; + fruits + &quot; size=&quot; + fruits.size() + &quot; get(0)=&quot; + fruits.get(0));
-        Collections.sort(fruits);
-        System.out.println(&quot;Sorted:    &quot; + fruits);
-
-        // HashSet: no duplicates, no guaranteed order
-        Set&lt;String&gt; unique = new HashSet&lt;&gt;(fruits);
-        unique.add(&quot;Apple&quot;);                   // ignored, already present → add() returns false
-        System.out.println(&quot;HashSet:   &quot; + unique + &quot; contains Kiwi? &quot; + unique.contains(&quot;Kiwi&quot;));
-
-        // HashMap: key → value, keys unique
-        Map&lt;String, Integer&gt; stock = new HashMap&lt;&gt;();
-        stock.put(&quot;Apple&quot;, 50); stock.put(&quot;Mango&quot;, 20); stock.put(&quot;Apple&quot;, 75);   // overwrites
-        stock.putIfAbsent(&quot;Kiwi&quot;, 10);
-        stock.merge(&quot;Mango&quot;, 5, Integer::sum);                                    // 25
-        System.out.println(&quot;HashMap:   &quot; + stock + &quot; Apple=&quot; + stock.get(&quot;Apple&quot;));
-        for (Map.Entry&lt;String, Integer&gt; e : stock.entrySet())
-            System.out.println(&quot;  &quot; + e.getKey() + &quot; → &quot; + e.getValue());
-
-        // Iterator: safe removal while iterating
-        Iterator&lt;String&gt; it = fruits.iterator();
-        while (it.hasNext()) if (it.next().startsWith(&quot;A&quot;)) it.remove();
-        System.out.println(&quot;After removing A*: &quot; + fruits);
-    }
-}</code></pre><h3 id="hashmapint">How HashMap works internally</h3>
-<p>A HashMap holds an array of <b>buckets</b>. For <code>put(k, v)</code>: ① compute <code>k.hashCode()</code>, mix its bits, and take index = <code>hash &amp; (n-1)</code> ② if the bucket is empty, store the entry ③ otherwise walk the bucket and use <code>equals()</code> to find the same key and replace its value, or else append the entry (a <b>collision</b>). Since Java 8, a bucket with more than 8 entries turns into a red-black tree. When size exceeds <code>capacity × loadFactor (0.75)</code>, the table doubles and entries are rehashed. This is why <code>equals</code>/<code>hashCode</code> must be consistent.</p>
-
-<h3 id="empcoll">Employee storage with searching and sorting (EJ26-3a)</h3>
-<pre><code class="language-java">import java.util.*;
-import java.util.stream.*;
-
-record Employee(int id, String name, String dept, double salary) {}
-
-public class EmployeeDirectory {
-    private final Map&lt;Integer, Employee&gt; byId = new HashMap&lt;&gt;();   // O(1) lookup by id
-    private final List&lt;Employee&gt; all = new ArrayList&lt;&gt;();          // for ordering
-
-    void add(Employee e) {
-        if (byId.putIfAbsent(e.id(), e) != null) throw new IllegalArgumentException(&quot;Duplicate id &quot; + e.id());
-        all.add(e);
-    }
-    Optional&lt;Employee&gt; findById(int id) { return Optional.ofNullable(byId.get(id)); }
-    List&lt;Employee&gt; findByDept(String d) { return all.stream().filter(e -&gt; e.dept().equalsIgnoreCase(d)).toList(); }
-
-    List&lt;Employee&gt; sortedBy(Comparator&lt;Employee&gt; c) { List&lt;Employee&gt; copy = new ArrayList&lt;&gt;(all); copy.sort(c); return copy; }
-
-    int binarySearchByName(String name) {                         // list must be sorted by the same key
-        List&lt;Employee&gt; sorted = sortedBy(Comparator.comparing(Employee::name));
-        return Collections.binarySearch(sorted, new Employee(0, name, &quot;&quot;, 0), Comparator.comparing(Employee::name));
-    }
-
-    public static void main(String[] args) {
-        EmployeeDirectory d = new EmployeeDirectory();
-        d.add(new Employee(103, &quot;Ravi&quot;, &quot;IT&quot;, 65000));
-        d.add(new Employee(101, &quot;Asha&quot;, &quot;HR&quot;, 55000));
-        d.add(new Employee(102, &quot;Kiran&quot;, &quot;IT&quot;, 72000));
-        d.add(new Employee(104, &quot;Meena&quot;, &quot;Finance&quot;, 61000));
-
-        System.out.println(&quot;Find 102: &quot; + d.findById(102).map(Employee::name).orElse(&quot;none&quot;));
-        System.out.println(&quot;IT dept: &quot; + d.findByDept(&quot;it&quot;));
-        System.out.println(&quot;By salary desc:&quot;);
-        d.sortedBy(Comparator.comparingDouble(Employee::salary).reversed()).forEach(System.out::println);
-        System.out.println(&quot;Index of Meena in name-sorted list: &quot; + d.binarySearchByName(&quot;Meena&quot;));
-        Map&lt;String, Double&gt; avg = d.all.stream().collect(Collectors.groupingBy(Employee::dept, TreeMap::new,
-                Collectors.averagingDouble(Employee::salary)));
-        System.out.println(&quot;Avg salary per dept: &quot; + avg);
-    }
-}</code></pre><p><b>Why these collections:</b> a <code>HashMap</code> gives O(1) search by id. An <code>ArrayList</code> keeps the records in a sortable sequence. A <code>TreeMap</code> keeps the department report in alphabetical order.</p>
-
-<h3 id="linkedlist">Lab 8: Simple Linked List implementation <span class="tag l">Lab 8</span></h3>
 <pre><code class="language-java">public class MyLinkedList&lt;T&gt; {
     private class Node {                       // inner node class
         T data; Node next;
@@ -501,7 +385,9 @@ public class EmployeeDirectory {
 contains 30? true
 [30 → 15 → 10 → 5] size=4
 [b, c]</code></pre>
-<h3 id="stack">Lab 9: Stack (array-based and linked-list-based) <span class="tag l">Lab 9</span></h3>
+<h2 id="stack">Lab 9: Stack (array-based and linked-list-based) <span class="tag l">Lab 9</span></h2>
+<div class="box warn"><b>Lab only: not in the theory syllabus</b> The Collection Framework is no longer in the theory syllabus. This lab builds the data structure by hand, so only the practical remains.</div>
+
 <p>A <b>stack</b> is LIFO (Last In, First Out). Operations: <b>push</b> (add to the top), <b>pop</b> (remove the top), <b>peek</b> (look at the top), isEmpty. All are O(1).</p>
 <pre><code class="language-java">// Array implementation
 class ArrayStack {
@@ -574,7 +460,7 @@ public class StackDemo {
 <tr><td>Encoding</td><td>None</td><td>Handles charset encoding/decoding (UTF-8...)</td></tr>
 </table>
 <p><b>"Entity byte" / byte stream (ES25-1a iv):</b> a byte stream treats data as raw bytes and doesn't interpret them. <b>Character stream (iii):</b> a stream that reads and writes characters and converts bytes to chars with a charset. <code>InputStreamReader</code> and <code>OutputStreamWriter</code> are <b>bridges</b> from byte streams to character streams.</p>
-<p><b>Buffered streams</b> wrap another stream and read or write in large chunks, cutting the number of system calls. This is the <b>Decorator pattern</b>: <code>new BufferedReader(new FileReader("a.txt"))</code>.</p>
+<p><b>Buffered streams</b> wrap another stream and read or write in large chunks, cutting the number of system calls. Streams are wrapped one inside another: <code>new BufferedReader(new FileReader("a.txt"))</code>.</p>
 <p><b>Standard streams:</b> <code>System.in</code> (InputStream), <code>System.out</code>, <code>System.err</code> (PrintStream).</p>
 
 <div class="box lab"><b>Lab 16: File reading and writing</b></div>
@@ -753,81 +639,6 @@ public class JdbcDemo {
     }
 }</code></pre><pre><code class="nohighlight">Compile &amp; run (MySQL):   javac JdbcDemo.java
                          java -cp .:mysql-connector-j-8.x.jar JdbcDemo      (use ; instead of : on Windows)</code></pre><p><b>Statement vs PreparedStatement:</b> PreparedStatement is precompiled (faster when run repeatedly), takes parameters with <code>?</code>, and is <b>safe from SQL injection</b>. Always prefer it.</p>
-
-<h2 id="junit">Unit Testing using JUnit <span class="tag p">PYQ ES24-4b</span></h2>
-<p><b>Unit testing</b> tests the smallest testable parts of a program (methods, classes) <b>in isolation</b>, automatically, to check they behave as expected. <b>JUnit</b> is the standard Java framework for it. The current version is JUnit 5 (Jupiter).</p>
-<p><b>Benefits:</b> bugs are found early; refactoring is safe (regression tests); tests document intended behaviour; better design (testable code tends to be modular); fits into CI/CD pipelines; supports TDD (red → green → refactor).</p>
-<h3 id="junitarch">JUnit 5 architecture</h3>
-<figure class="fig"><svg class="dg" viewBox="0 0 760 320" role="img" aria-label="JUnit 5 architecture: Platform, Jupiter, Vintage" xmlns="http://www.w3.org/2000/svg"><defs><marker id="junit-arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mkf" d="M0,0 L10,5 L0,10 Z"/></marker><marker id="junit-open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path class="mko" d="M0,0 L10,5 L0,10"/></marker><marker id="junit-tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="12" refY="6" orient="auto"><path class="mk" d="M0,0 L12,6 L0,12 Z"/></marker><marker id="junit-dia" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mk" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker><marker id="junit-diaf" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto"><path class="mkf" d="M0,6 L8,0 L16,6 L8,12 Z"/></marker></defs><rect class="b" x="30" y="10" width="700" height="40" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="34.0">IDEs (IntelliJ, Eclipse) · Build tools (Maven, Gradle)</tspan></text><path class="l" d="M380,50 L380,92" marker-end="url(#junit-arr)"/><text class="sm" text-anchor="start"><tspan x="392" y="76.0">Launcher API</tspan></text><rect class="b2" x="30" y="92" width="700" height="64" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="120.5">JUnit PLATFORM — foundation: discovers &amp; launches test engines on the JVM</tspan><tspan x="380.0" y="135.5">TestEngine API · Launcher · console launcher</tspan></text><rect class="b3" x="30" y="198" width="220" height="80" rx="6"/><text class="bd" text-anchor="middle"><tspan x="140.0" y="227.0">JUnit JUPITER</tspan><tspan x="140.0" y="242.0">new model (@Test …)</tspan><tspan x="140.0" y="257.0">+ Jupiter engine</tspan></text><path class="l" d="M140,198 L140,156" marker-end="url(#junit-open)"/><rect class="b1" x="270" y="198" width="220" height="80" rx="6"/><text class="bd" text-anchor="middle"><tspan x="380.0" y="227.0">JUnit VINTAGE</tspan><tspan x="380.0" y="242.0">engine that runs</tspan><tspan x="380.0" y="257.0">old JUnit 3 / 4 tests</tspan></text><path class="l" d="M380,198 L380,156" marker-end="url(#junit-open)"/><rect class="b" x="510" y="198" width="220" height="80" rx="6"/><text class="bd" text-anchor="middle"><tspan x="620.0" y="234.5">THIRD-PARTY engines</tspan><tspan x="620.0" y="249.5">Spock · Cucumber · TestNG</tspan></text><path class="l" d="M620,198 L620,156" marker-end="url(#junit-open)"/><text class="bd" text-anchor="middle"><tspan x="380" y="308.0">JUnit 5  =  Platform  +  Jupiter  +  Vintage</tspan></text></svg></figure><ul><li><b>JUnit Platform:</b> the foundation for launching testing frameworks. It defines the <code>TestEngine</code> API that tools and IDEs use to discover and run tests.</li>
-<li><b>JUnit Jupiter:</b> the new programming model (annotations, assertions) plus the engine that runs JUnit 5 tests.</li>
-<li><b>JUnit Vintage:</b> an engine for running legacy JUnit 3/4 tests.</li></ul>
-<p><b>Classic JUnit 4 view</b> (also accepted in exams): <i>Test Case</i> (class with @Test methods) → <i>Test Suite</i> (group of test cases) → <i>Test Runner</i> (runs them) → <i>Test Result</i> (collects pass/fail) + <i>Assert</i> (checks expected vs actual) + <i>Fixtures</i> (@Before/@After setup).</p>
-<h3 id="junitann">Annotations and assertions</h3>
-<table>
-<tr><th>JUnit 5</th><th>JUnit 4</th><th>Meaning</th></tr>
-<tr><td><code>@Test</code></td><td><code>@Test</code></td><td>Marks a test method</td></tr>
-<tr><td><code>@BeforeEach</code> / <code>@AfterEach</code></td><td><code>@Before</code> / <code>@After</code></td><td>Run before/after <i>each</i> test (fixture setup)</td></tr>
-<tr><td><code>@BeforeAll</code> / <code>@AfterAll</code></td><td><code>@BeforeClass</code> / <code>@AfterClass</code></td><td>Run once per class (static)</td></tr>
-<tr><td><code>@Disabled</code></td><td><code>@Ignore</code></td><td>Skip the test</td></tr>
-<tr><td><code>@DisplayName</code>, <code>@ParameterizedTest</code>, <code>@Nested</code>, <code>@Timeout</code>, <code>@RepeatedTest</code></td><td>-</td><td>Extras</td></tr>
-</table>
-<p><b>Assertions:</b> <code>assertEquals(expected, actual)</code>, <code>assertNotEquals</code>, <code>assertTrue / assertFalse</code>, <code>assertNull / assertNotNull</code>, <code>assertSame</code>, <code>assertArrayEquals</code>, <code>assertThrows(Ex.class, () -&gt; ...)</code>, <code>assertTimeout</code>, <code>assertAll(...)</code>.</p>
-<pre><code class="language-java">// Calculator.java - class under test
-public class Calculator {
-    public int add(int a, int b) { return a + b; }
-    public int divide(int a, int b) {
-        if (b == 0) throw new ArithmeticException(&quot;divide by zero&quot;);
-        return a / b;
-    }
-    public boolean isPrime(int n) {
-        if (n &lt; 2) return false;
-        for (int i = 2; (long) i * i &lt;= n; i++) if (n % i == 0) return false;
-        return true;
-    }
-}</code></pre><pre><code class="language-java">// CalculatorTest.java
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import static org.junit.jupiter.api.Assertions.*;
-
-class CalculatorTest {
-    private Calculator calc;
-
-    @BeforeAll static void initAll()  { System.out.println(&quot;Starting tests&quot;); }
-    @BeforeEach void setUp()          { calc = new Calculator(); }    // fresh fixture per test
-    @AfterEach  void tearDown()       { calc = null; }
-
-    @Test @DisplayName(&quot;2 + 3 = 5&quot;)
-    void testAdd() { assertEquals(5, calc.add(2, 3)); }
-
-    @Test
-    void testAddNegative() { assertEquals(-1, calc.add(2, -3), &quot;negative sum&quot;); }
-
-    @Test
-    void testDivide() {
-        assertAll(
-            () -&gt; assertEquals(2, calc.divide(10, 5)),
-            () -&gt; assertEquals(-3, calc.divide(9, -3)));
-    }
-
-    @Test
-    void testDivideByZero() {
-        ArithmeticException ex = assertThrows(ArithmeticException.class, () -&gt; calc.divide(1, 0));
-        assertEquals(&quot;divide by zero&quot;, ex.getMessage());
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {2, 3, 5, 7, 97})
-    void primes(int n) { assertTrue(calc.isPrime(n)); }
-
-    @Test @Disabled(&quot;not implemented yet&quot;)
-    void testSqrt() {}
-}</code></pre><h4>Mocking</h4>
-<p>A <b>mock</b> is a fake collaborator used to test a class in isolation (no real database or network), which makes tests faster and more reliable. Libraries: <b>Mockito</b>, <b>EasyMock</b>.</p>
-<pre><code class="language-java">Dependency mockDep = mock(Dependency.class);                       // Mockito
-when(mockDep.someMethod()).thenReturn(&quot;Mocked Value&quot;);              // stub the behaviour
-assertEquals(&quot;Mocked Value&quot;, new Service(mockDep).run());
-verify(mockDep).someMethod();                                       // check it was called</code></pre><p class="sub">Maven dependency: <code>org.junit.jupiter:junit-jupiter:5.10.x</code> (scope test). Run with <code>mvn test</code> or the IDE's ▶ button.</p>
 
 <h2 id="uml">Unified Modelling Language (UML) <span class="tag p">PYQ ES24-3b</span><span class="tag p">PYQ EJ26-3c</span></h2>
 <p><b>UML</b> is a standard visual language (maintained by the OMG) for specifying, visualising, constructing and documenting the design of software systems. UML 2.x has 14 diagram types in two families:</p>

@@ -18,7 +18,7 @@
 <tr><td>Speed</td><td>Slightly faster</td><td>Virtual-call lookup (optimised by the JIT)</td></tr>
 <tr><td>Applies to</td><td>static, private, final methods are always static-bound</td><td>Instance, non-final, non-private methods</td></tr>
 </table>
-<p><b>Why polymorphism matters (MS24-4a):</b> you write general code (<code>for (Shape s : shapes) s.area()</code>) that works with types that don't exist yet. It removes long <code>if/else instanceof</code> chains, makes the code extensible (Open/Closed Principle) and loosely coupled, and it is the basis of most design patterns (Strategy, State, Template, Observer).</p>
+<p><b>Why polymorphism matters (MS24-4a):</b> you write general code (<code>for (Shape s : shapes) s.area()</code>) that works with types that don't exist yet. It removes long <code>if/else instanceof</code> chains, makes the code extensible (Open/Closed Principle) and loosely coupled, and it is the basis of most design patterns (State, Observer, Factory).</p>
 
 <div class="box lab"><b>Lab 5: Shape → Circle, Square, Triangle, showing overriding AND overloading</b></div>
 <pre><code class="language-java">abstract class Shape {
@@ -153,7 +153,7 @@ approved</code></pre><p><b>The role of <code>super</code>:</b> <code>super.work(
 <tr><td>Constructors</td><td>Yes (chained)</td><td>None</td></tr>
 </table>
 <p><b>Prefer an interface when:</b> unrelated classes share a capability (<code>Comparable</code>, <code>Payable</code>). You need multiple inheritance of type. You want to define an API that different teams or vendors implement. You want to swap implementations or mock them in tests.<br>
-<b>Prefer inheritance (abstract class) when:</b> classes are closely related and share <i>state and code</i>, you need constructors or non-public members, or you want a Template Method skeleton.</p>
+<b>Prefer inheritance (abstract class) when:</b> classes are closely related and share <i>state and code</i>, you need constructors or non-public members.</p>
 
 <h3 id="absvsif">Abstract class vs interface <span class="tag p">PYQ EJ26-1c</span></h3>
 <table>
@@ -342,7 +342,7 @@ public final class ImmutableStudent {                       // rule 1
 <tr><td><code>Class&lt;?&gt; getClass()</code></td><td>Runtime class object (reflection). <code>final</code>, so it can't be overridden.</td></tr>
 <tr><td><code>Object clone()</code></td><td><code>protected</code>. Field-by-field (shallow) copy. Needs <code>Cloneable</code>.</td></tr>
 <tr><td><code>void finalize()</code></td><td>Called before GC. Deprecated.</td></tr>
-<tr><td><code>wait()</code>, <code>notify()</code>, <code>notifyAll()</code></td><td>Thread coordination on the object's monitor. See <a href="unit5.html#waitnotify">Unit 5</a>.</td></tr>
+<tr><td><code>wait()</code>, <code>notify()</code>, <code>notifyAll()</code></td><td>Used for thread coordination.</td></tr>
 </table>
 <pre><code class="language-java">import java.util.Objects;
 

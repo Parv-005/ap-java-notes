@@ -5,7 +5,7 @@
 </head><body><div class="layout"><nav class="toc"><a class="home" href="index.html">☕ AP Java Notes</a>
 <div class="units"><a href="index.html">Home</a><a href="unit0.html">Java Basics</a><a href="unit1.html">Unit 1</a><a href="unit2.html">Unit 2</a><a href="unit3.html">Unit 3</a><a href="unit4.html">Unit 4</a><a href="unit5.html">Unit 5</a><a href="practicals.html">Practicals</a><a href="pyq.html">PYQ Bank</a><a href="quiz.html">Quiz</a><a href="revision.html">Quick Revision</a></div><hr style="border:0;border-top:1px solid var(--border)"><div class="auto"></div></nav>
 <main><h1>Unit 3: Cloning, Generics, Exceptions, Collections, I/O, Testing and UML</h1>
-<p class="sub">Object cloning · generics · defensive and secure programming · exception handling · I/O streams · serialization · UML · (Labs: LinkedList, Stack, try-catch-finally, JDBC, file I/O)</p>
+<p class="sub">Object cloning · generics · defensive and secure programming · exception handling · I/O streams · serialization · UML</p>
 
 <h2 id="clone">Object Cloning <span class="tag p">PYQ ES25-3b</span><span class="tag p">PYQ MJ26-5a</span></h2>
 <p><b>Cloning</b> creates an exact copy of an existing object. Java gives you <code>Object.clone()</code>, a <code>protected native</code> method that allocates a new object of the same class and copies every field <b>without calling a constructor</b>.</p>
@@ -320,134 +320,6 @@ public class UserFileReader {
     }
 }</code></pre><p><b>Explanation:</b> <i>exceptions</i> handle conditions you expect and can recover from: a missing file, or a malformed line (it is skipped and logged, and the program goes on). Try-with-resources guarantees the file is closed.</p>
 
-<h2 id="linkedlist">Lab 8: Simple Linked List implementation <span class="tag l">Lab 8</span></h2>
-<div class="box warn"><b>Lab only: not in the theory syllabus</b> The Collection Framework is no longer in the theory syllabus. This lab builds the data structure by hand, so only the practical remains.</div>
-
-<pre><code class="language-java">public class MyLinkedList&lt;T&gt; {
-    private class Node {                       // inner node class
-        T data; Node next;
-        Node(T d) { data = d; }
-    }
-    private Node head;
-    private int size;
-
-    public void addFirst(T val) { Node n = new Node(val); n.next = head; head = n; size++; }
-
-    public void addLast(T val) {
-        Node n = new Node(val);
-        if (head == null) { head = n; }
-        else { Node cur = head; while (cur.next != null) cur = cur.next; cur.next = n; }
-        size++;
-    }
-    public void insertAt(int index, T val) {
-        if (index &lt; 0 || index &gt; size) throw new IndexOutOfBoundsException(&quot;Index: &quot; + index);
-        if (index == 0) { addFirst(val); return; }
-        Node prev = head;
-        for (int i = 0; i &lt; index - 1; i++) prev = prev.next;
-        Node n = new Node(val); n.next = prev.next; prev.next = n; size++;
-    }
-    public boolean delete(T val) {                    // delete first occurrence
-        if (head == null) return false;
-        if (head.data.equals(val)) { head = head.next; size--; return true; }
-        Node cur = head;
-        while (cur.next != null &amp;&amp; !cur.next.data.equals(val)) cur = cur.next;
-        if (cur.next == null) return false;
-        cur.next = cur.next.next;                     // unlink
-        size--; return true;
-    }
-    public boolean contains(T val) { for (Node c = head; c != null; c = c.next) if (c.data.equals(val)) return true; return false; }
-
-    public void reverse() {
-        Node prev = null, cur = head;
-        while (cur != null) { Node nxt = cur.next; cur.next = prev; prev = cur; cur = nxt; }
-        head = prev;
-    }
-    public void traverse() {
-        StringBuilder sb = new StringBuilder(&quot;[&quot;);
-        for (Node c = head; c != null; c = c.next) sb.append(c.data).append(c.next != null ? &quot; → &quot; : &quot;&quot;);
-        System.out.println(sb.append(&quot;] size=&quot;).append(size));
-    }
-    public static void main(String[] args) {
-        MyLinkedList&lt;Integer&gt; list = new MyLinkedList&lt;&gt;();
-        list.addLast(10); list.addLast(20); list.addLast(30);
-        list.addFirst(5); list.insertAt(2, 15);
-        list.traverse();
-        list.delete(20); list.traverse();
-        System.out.println(&quot;contains 30? &quot; + list.contains(30));
-        list.reverse(); list.traverse();
-
-        java.util.LinkedList&lt;String&gt; jl = new java.util.LinkedList&lt;&gt;();   // built-in version
-        jl.add(&quot;b&quot;); jl.addFirst(&quot;a&quot;); jl.addLast(&quot;c&quot;); jl.removeFirst();
-        System.out.println(jl);
-    }
-}</code></pre><div class="sub" style="font-size:12px;margin-bottom:-6px">Output</div><pre><code class="out nohighlight">[5 → 10 → 15 → 20 → 30] size=5
-[5 → 10 → 15 → 30] size=4
-contains 30? true
-[30 → 15 → 10 → 5] size=4
-[b, c]</code></pre>
-<h2 id="stack">Lab 9: Stack (array-based and linked-list-based) <span class="tag l">Lab 9</span></h2>
-<div class="box warn"><b>Lab only: not in the theory syllabus</b> The Collection Framework is no longer in the theory syllabus. This lab builds the data structure by hand, so only the practical remains.</div>
-
-<p>A <b>stack</b> is LIFO (Last In, First Out). Operations: <b>push</b> (add to the top), <b>pop</b> (remove the top), <b>peek</b> (look at the top), isEmpty. All are O(1).</p>
-<pre><code class="language-java">// Array implementation
-class ArrayStack {
-    private final int[] data;
-    private int top = -1;
-    ArrayStack(int capacity) { data = new int[capacity]; }
-
-    void push(int x) {
-        if (top == data.length - 1) throw new IllegalStateException(&quot;Stack Overflow&quot;);
-        data[++top] = x;
-    }
-    int pop() {
-        if (isEmpty()) throw new IllegalStateException(&quot;Stack Underflow&quot;);
-        return data[top--];
-    }
-    int peek() {
-        if (isEmpty()) throw new IllegalStateException(&quot;Stack is empty&quot;);
-        return data[top];
-    }
-    boolean isEmpty() { return top == -1; }
-    int size() { return top + 1; }
-}
-
-// Linked-list implementation (generic, unbounded)
-class LinkedStack&lt;T&gt; {
-    private static class Node&lt;T&gt; { T val; Node&lt;T&gt; next; Node(T v, Node&lt;T&gt; n){ val = v; next = n; } }
-    private Node&lt;T&gt; top; private int size;
-    void push(T x) { top = new Node&lt;&gt;(x, top); size++; }
-    T pop()  { if (top == null) throw new java.util.EmptyStackException(); T v = top.val; top = top.next; size--; return v; }
-    T peek() { if (top == null) throw new java.util.EmptyStackException(); return top.val; }
-    boolean isEmpty() { return top == null; }
-}
-
-public class StackDemo {
-    // Application: balanced brackets
-    static boolean balanced(String s) {
-        LinkedStack&lt;Character&gt; st = new LinkedStack&lt;&gt;();
-        for (char c : s.toCharArray()) {
-            if (&quot;([{&quot;.indexOf(c) &gt;= 0) st.push(c);
-            else if (&quot;)]}&quot;.indexOf(c) &gt;= 0) {
-                if (st.isEmpty()) return false;
-                char o = st.pop();
-                if (&quot;([{&quot;.indexOf(o) != &quot;)]}&quot;.indexOf(c)) return false;
-            }
-        }
-        return st.isEmpty();
-    }
-    public static void main(String[] args) {
-        ArrayStack s = new ArrayStack(3);
-        s.push(10); s.push(20); s.push(30);
-        System.out.println(&quot;peek = &quot; + s.peek());     // 30
-        System.out.println(&quot;pop  = &quot; + s.pop());      // 30
-        System.out.println(&quot;pop  = &quot; + s.pop());      // 20
-        System.out.println(&quot;size = &quot; + s.size());     // 1
-        try { s.push(1); s.push(2); s.push(3); } catch (IllegalStateException e) { System.out.println(e.getMessage()); }
-        System.out.println(balanced(&quot;{[()()]}&quot;) + &quot; &quot; + balanced(&quot;([)]&quot;));   // true false
-        // Built-in: prefer ArrayDeque over legacy java.util.Stack
-        java.util.Deque&lt;Integer&gt; dq = new java.util.ArrayDeque&lt;&gt;(); dq.push(1); dq.push(2); System.out.println(dq.pop()); // 2
-    }
-}</code></pre>
 <h2 id="io">I/O Streams <span class="tag p">PYQ ES25-1a(iii,iv)</span><span class="tag l">Lab 16</span></h2>
 <p>A <b>stream</b> is a sequence of data flowing from a <b>source</b> to a <b>destination</b>. An <b>input stream</b> reads data into the program. An <b>output stream</b> writes data out of it. The source or destination can be a file, the console, a network socket, a memory array and so on. Package: <code>java.io</code> (plus <code>java.nio.file</code> for the modern API).</p>
 <h3 id="bytechar">Byte streams vs character streams</h3>

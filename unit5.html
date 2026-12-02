@@ -5,7 +5,7 @@
 </head><body><div class="layout"><nav class="toc"><a class="home" href="index.html">☕ AP Java Notes</a>
 <div class="units"><a href="index.html">Home</a><a href="unit0.html">Java Basics</a><a href="unit1.html">Unit 1</a><a href="unit2.html">Unit 2</a><a href="unit3.html">Unit 3</a><a href="unit4.html">Unit 4</a><a href="unit5.html">Unit 5</a><a href="practicals.html">Practicals</a><a href="pyq.html">PYQ Bank</a><a href="quiz.html">Quiz</a><a href="revision.html">Quick Revision</a></div><hr style="border:0;border-top:1px solid var(--border)"><div class="auto"></div></nav>
 <main><h1>Unit 5: Synchronization, Memory Model and Design Patterns</h1>
-<p class="sub">Race conditions · design patterns: Singleton, Factory, Adapter, Façade, Observer, State · (Lab-only: synchronization and producer-consumer programs)</p>
+<p class="sub">Race conditions · design patterns: Singleton, Factory, Adapter, Façade, Observer, State</p>
 
 <h2 id="race">Race Conditions <span class="tag p">PYQ ES25-5a</span><span class="tag p">PYQ EJ26-5a</span><span class="tag p">PYQ ES24-5c</span></h2>
 <p>A <b>race condition</b> happens when two or more threads access <b>shared mutable data</b> at the same time, at least one of them <b>writes</b>, and the final result <b>depends on the unpredictable timing</b> (interleaving) of the threads. The code containing the shared access is called the <b>critical section</b>.</p>
@@ -25,142 +25,7 @@ public class RaceDemo {
     }
 }</code></pre><div class="sub" style="font-size:12px;margin-bottom:-6px">Output</div><pre><code class="out nohighlight">Expected 200000, got 137512      ← different on every run</code></pre><p>Other forms: <b>check-then-act</b> (<code>if (!map.containsKey(k)) map.put(k, v);</code>), lazy initialisation (<code>if (instance == null) instance = new X();</code>), and iterating a collection while another thread modifies it.</p>
 
-<h2 id="lab-sync">Lab-only programs: Labs 12 and 15</h2>
-<div class="box warn"><b>Lab only: not in the theory syllabus</b> Mutual exclusion, monitor locks, wait/notify, deadlocks and the producer-consumer problem were removed from the theory syllabus. These programs stay only because Labs 12 (synchronization) and 15 (producer-consumer) still ask for them. Skip them for the theory exam.</div>
-<div class="box lab"><b>Lab 12 (part 1) / EJ26-5a: eliminating the race with synchronized</b></div>
-<pre><code class="language-java">import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.ReentrantLock;
-
-class SafeCounter {
-    private int count = 0;
-
-    // 1. synchronized METHOD - locks &#x27;this&#x27;
-    public synchronized void incMethod() { count++; }
-
-    // 2. synchronized BLOCK - lock only the critical section
-    public void incBlock() {
-        // non-critical work could go here, outside the lock
-        synchronized (this) { count++; }   // MUST be the same lock as incMethod (this)!
-    }
-    public synchronized int get() { return count; }
-}
-
-class LockCounter {                                  // 3. explicit ReentrantLock
-    private int count = 0;
-    private final ReentrantLock lock = new ReentrantLock();
-    void inc() {
-        lock.lock();
-        try { count++; } finally { lock.unlock(); }  // ALWAYS unlock in finally
-    }
-    int get() { return count; }
-}
-
-public class SyncDemo {
-    public static void main(String[] args) throws InterruptedException {
-        SafeCounter sc = new SafeCounter();
-        AtomicInteger atomic = new AtomicInteger();   // 4. lock-free atomic
-        LockCounter lc = new LockCounter();
-
-        Runnable job = () -&gt; {
-            for (int i = 0; i &lt; 100_000; i++) {
-                sc.incMethod(); sc.incBlock(); atomic.incrementAndGet(); lc.inc();
-            }
-        };
-        Thread[] ts = new Thread[4];
-        for (int i = 0; i &lt; 4; i++) { ts[i] = new Thread(job); ts[i].start(); }
-        for (Thread t : ts) t.join();
-        System.out.println(&quot;synchronized: &quot; + sc.get());   // 800000 (both methods)
-        System.out.println(&quot;atomic:       &quot; + atomic.get());// 400000
-        System.out.println(&quot;ReentrantLock:&quot; + lc.get());    // 400000
-    }
-}</code></pre><div class="sub" style="font-size:12px;margin-bottom:-6px">Output</div><pre><code class="out nohighlight">synchronized: 800000
-atomic:       400000
-ReentrantLock:400000</code></pre><div class="box warn"><b>Classic mistake (I verified it by running this)</b>If <code>incBlock</code> used <code>synchronized (someOtherObject)</code> while <code>incMethod</code> locks <code>this</code>, both would still modify <code>count</code> under <i>different</i> locks. That is still a race, and the result came out as 779120 instead of 800000. All code that touches the same shared data must use the <b>same lock</b>.</div>
-<div class="box lab"><b>Lab 12 (part 2): wait/notify, two threads printing odd/even numbers alternately</b></div>
-<pre><code class="language-java">public class OddEven {
-    private int n = 1;
-    private final int MAX = 10;
-
-    synchronized void print(boolean odd) throws InterruptedException {
-        while (n &lt;= MAX) {
-            while ((n % 2 == 1) != odd) {         // not my turn → wait (in a loop!)
-                wait();
-                if (n &gt; MAX) return;
-            }
-            System.out.println(Thread.currentThread().getName() + &quot;: &quot; + n++);
-            notifyAll();                         // wake the other thread
-        }
-    }
-    public static void main(String[] args) {
-        OddEven p = new OddEven();
-        new Thread(() -&gt; { try { p.print(true);  } catch (InterruptedException e) {} }, &quot;Odd &quot;).start();
-        new Thread(() -&gt; { try { p.print(false); } catch (InterruptedException e) {} }, &quot;Even&quot;).start();
-    }
-}</code></pre><div class="sub" style="font-size:12px;margin-bottom:-6px">Output</div><pre><code class="out nohighlight">Odd : 1
-Even: 2
-Odd : 3
-Even: 4
-...
-Even: 10</code></pre>
-<div class="box lab"><b>Lab 15: Producer-Consumer (wait / notifyAll, bounded buffer)</b></div>
-<pre><code class="language-java">import java.util.LinkedList;
-import java.util.Queue;
-
-class BoundedBuffer {
-    private final Queue&lt;Integer&gt; queue = new LinkedList&lt;&gt;();
-    private final int capacity;
-    BoundedBuffer(int capacity) { this.capacity = capacity; }
-
-    public synchronized void put(int item) throws InterruptedException {
-        while (queue.size() == capacity) {           // while, not if (spurious wakeups)
-            System.out.println(&quot;  Buffer FULL - producer waits&quot;);
-            wait();                                  // release lock and sleep
-        }
-        queue.add(item);
-        System.out.println(&quot;Produced &quot; + item + &quot;  buffer=&quot; + queue);
-        notifyAll();                                 // wake consumers waiting on &#x27;empty&#x27;
-    }
-
-    public synchronized int take() throws InterruptedException {
-        while (queue.isEmpty()) {
-            System.out.println(&quot;  Buffer EMPTY - consumer waits&quot;);
-            wait();
-        }
-        int item = queue.poll();
-        System.out.println(&quot;Consumed &quot; + item + &quot;  buffer=&quot; + queue);
-        notifyAll();                                 // wake producers waiting on &#x27;full&#x27;
-        return item;
-    }
-}
-
-public class ProducerConsumer {
-    public static void main(String[] args) {
-        BoundedBuffer buf = new BoundedBuffer(3);
-
-        Thread producer = new Thread(() -&gt; {
-            try { for (int i = 1; i &lt;= 8; i++) { buf.put(i); Thread.sleep(50); } }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        }, &quot;Producer&quot;);
-
-        Thread consumer = new Thread(() -&gt; {
-            try { for (int i = 1; i &lt;= 8; i++) { buf.take(); Thread.sleep(150); } }  // slower
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        }, &quot;Consumer&quot;);
-
-        producer.start(); consumer.start();
-    }
-}</code></pre><div class="sub" style="font-size:12px;margin-bottom:-6px">Output</div><pre><code class="out nohighlight">(sample run - interleaving varies)
-Produced 1  buffer=[1]
-Consumed 1  buffer=[]
-Produced 2  buffer=[2]
-Produced 3  buffer=[2, 3]
-Produced 4  buffer=[2, 3, 4]
-Consumed 2  buffer=[3, 4]
-Produced 5  buffer=[3, 4, 5]
-  Buffer FULL - producer waits
-Consumed 3  buffer=[4, 5]
-Produced 6  buffer=[4, 5, 6]
-...</code></pre><h2 id="dp">Introduction to Design Patterns <span class="tag p">PYQ ES24-5b</span><span class="tag p">PYQ EJ26-5c</span><span class="tag l">Lab 14</span></h2>
+<h2 id="dp">Introduction to Design Patterns <span class="tag p">PYQ ES24-5b</span><span class="tag p">PYQ EJ26-5c</span><span class="tag l">Lab 14</span></h2>
 <p>A <b>design pattern</b> is a <b>general, reusable solution to a commonly occurring problem</b> in software design. It is a template or best practice, not finished code. The classic catalogue is the <b>Gang of Four (GoF)</b> book (Gamma, Helm, Johnson, Vlissides, 1994), with 23 patterns in 3 categories. Every pattern has a <i>name</i>, a <i>problem</i>, a <i>solution</i> and <i>consequences</i>.</p>
 <p><b>Role and importance of design patterns in Java (ES24-5b):</b></p>
 <ul><li>Proven, tested solutions, so you don't reinvent them.</li>
